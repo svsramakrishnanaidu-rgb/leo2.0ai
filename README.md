@@ -1,24 +1,56 @@
-<div align="center">
+![A brass key aligned with a sequence of glass apertures](docs/artwork/cover.webp)
 
 # LEO 2.0 AI
 
-### Your intelligent assistant. Your permissions. Your control.
+A design workspace for a consent-based personal assistant. Its runnable component is a Python reference policy: given a proposed action and a scoped grant, it returns `AUTO`, `ASK` or `DENY`. The Android client, hosted model gateway and private retrieval service are planned components. [Implementation status](docs/STATUS.md)
 
-**A research-backed engineering workspace for building a multimodal, privacy-first personal AI assistant across web and Android.**
+[Run the policy example](#try-three-decisions) · [Permission model](docs/PERMISSIONS.md) · [Architecture](docs/ARCHITECTURE.md) · [Engineering guide](ENGINEERING_GUIDE.md)
 
-![LEO 2.0 engineering concept](docs/assets/leo-2-banner.svg)
+## Where a permission decision happens
 
-![Status: architecture and specification](https://img.shields.io/badge/Status-Specification%20%2B%20Scaffold-F27A27?style=flat-square)
-![Web](https://img.shields.io/badge/Web-Design%20planned-101823?style=flat-square)
-![Android](https://img.shields.io/badge/Android-Native%20module%20planned-101823?style=flat-square)
-![Security](https://img.shields.io/badge/Security-Consent%20first-2b8c72?style=flat-square)
-[![Repository checks](https://github.com/svsramakrishnanaidu-rgb/leo2.0ai/actions/workflows/repo-quality.yml/badge.svg)](https://github.com/svsramakrishnanaidu-rgb/leo2.0ai/actions/workflows/repo-quality.yml)
+~~~mermaid
+flowchart TD
+    R["Proposed tool action"] --> V{"Valid request and matching active grant?"}
+    V -->|No| D["DENY"]
+    V -->|Yes| I{"Action impact"}
+    I -->|"Read or preview"| A["AUTO"]
+    I -->|"External write or high impact"| Q["ASK"]
+    I -->|Unknown| D
+~~~
 
-[**Current build status**](docs/STATUS.md) · [**Architecture**](docs/ARCHITECTURE.md) · [**Roadmap**](docs/ROADMAP.md) · [**GitHub workflows**](docs/WORKFLOWS.md) · [**Security**](SECURITY.md)
+The policy checks the actor, resource owner, file, capability, expiry and revocation state. A grant for one file cannot authorize access to another. Even a valid write grant returns `ASK` for an external write. The caller must implement the approval and execution steps. [Policy implementation](leo_core/policy.py)
 
-</div>
+## Try three decisions
 
----
+From the repository root with Python 3.11 or newer, run the example. It uses fixed sample identities, a fixed clock and the real policy function.
+
+~~~sh
+python3 -m examples.consent_decisions
+~~~
+
+~~~text
+Read selected file: AUTO
+Rename selected file: ASK
+Read after revocation: DENY
+~~~
+
+The final case changes only the grant’s revocation flag. The resource and requested read remain the same. [Example program](examples/consent_decisions.py) · [Policy test cases](tests/test_policy.py)
+
+## Check the workspace
+
+~~~sh
+python3 scripts/validate_repo.py
+python3 -m unittest discover -s tests -v
+~~~
+
+| To explore | Start here |
+| --- | --- |
+| Which features run today | [Status register](docs/STATUS.md) |
+| Policy behavior under expired or mismatched grants | [Consent tests](tests/test_policy.py) |
+| Proposed device and service integration | [Workflows](docs/WORKFLOWS.md) and [roadmap](docs/ROADMAP.md) |
+
+<details>
+<summary>Full project reference, implementation notes and limitations</summary>
 
 ## What is LEO 2.0?
 
@@ -135,3 +167,5 @@ The **[original user-supplied build prompt](sources/ORIGINAL_BUILD_PROMPT.txt)**
 ## Engineering guide
 
 [Explore working mechanisms, architecture diagrams and acceptance criteria](ENGINEERING_GUIDE.md). The guide distinguishes documented functionality from proposed improvements and tests that still require execution.
+
+</details>
